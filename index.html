@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>v-guitar</title>
+    <style>
+      :root {
+        --bg: #16181d;
+        --card: #1e2128;
+        --card-border: #2c3038;
+        --text: #e8e6e1;
+        --muted: #9a958c;
+        --accent: #e8a33d; /* 기타 우드 톤 */
+        --accent-soft: rgba(232, 163, 61, 0.15);
+        --green: #3fc98f;
+      }
+      * { box-sizing: border-box; }
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 32px 20px 60px;
+      }
+
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 0;
+        letter-spacing: -0.02em;
+      }
+      h1 .logo { margin-right: 8px; }
+      h2 {
+        font-size: 0.95rem;
+        margin: 0 0 14px;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      #status {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin: 0 0 20px;
+        min-height: 1.2em;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        border-radius: 14px;
+        padding: 18px 20px;
+        margin-bottom: 18px;
+      }
+
+      select {
+        font-size: 0.95rem;
+        padding: 7px 10px;
+        background: #262a32;
+        color: var(--text);
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+      }
+      label { color: var(--muted); font-size: 0.95rem; }
+
+      /* 스트럼 패드 (마우스 = 오른손) — 기타 줄 위에 코드가 떠 있는 모양 */
+      #pad {
+        position: relative;
+        height: 250px;
+        border: 2px dashed #4a4f59;
+        border-radius: 12px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        cursor: pointer;
+        user-select: none;
+        overflow: hidden;
+        background:
+          repeating-linear-gradient(
+            180deg,
+            transparent 0px,
+            transparent 34px,
+            rgba(232, 230, 225, 0.13) 34px,
+            rgba(232, 230, 225, 0.13) 36px
+          ),
+          linear-gradient(180deg, #20242c, #181b21);
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      #pad.locked {
+        border-style: solid;
+        border-color: var(--green);
+        box-shadow: 0 0 24px rgba(63, 201, 143, 0.15) inset;
+      }
+      #current-chord {
+        font-size: 4rem;
+        font-weight: 700;
+        color: var(--accent);
+        text-shadow: 0 2px 18px rgba(232, 163, 61, 0.35);
+        line-height: 1;
+      }
+      #pad-hint { color: var(--muted); font-size: 0.9rem; }
+      .how-to {
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.6;
+        margin: 14px 0 0;
+      }
+      .how-to b { color: var(--text); font-weight: 600; }
+
+      /* 디버그 */
+      #debug-canvas {
+        width: 100%;
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+        background: #111317;
+      }
+      #debug-text {
+        font-family: Consolas, monospace;
+        font-size: 0.82rem;
+        color: var(--muted);
+        white-space: pre;
+        margin-top: 8px;
+      }
+      #debug-legend {
+        color: var(--muted);
+        font-size: 0.82rem;
+        line-height: 1.6;
+        margin: 6px 0 0;
+      }
+
+      /* 키 매핑 테이블 */
+      table { border-collapse: collapse; width: 100%; }
+      td, th {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--card-border);
+        text-align: left;
+        font-size: 0.95rem;
+      }
+      th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+      tr:last-child td { border-bottom: none; }
+      td.chord-name { font-weight: 700; color: var(--accent); width: 30%; }
+
+      .key-cap {
+        display: inline-block;
+        min-width: 2em;
+        padding: 3px 9px;
+        border: 1px solid #4a4f59;
+        border-bottom-width: 3px;
+        border-radius: 7px;
+        background: #2a2e37;
+        font-family: Consolas, monospace;
+        font-size: 0.9rem;
+        text-align: center;
+        color: var(--text);
+      }
+      .unassigned { color: #555a64; }
+
+      button {
+        font-size: 0.85rem;
+        padding: 6px 14px;
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+        background: #262a32;
+        color: var(--text);
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      button:hover { background: #2f3440; }
+      button.assigning {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1><span class="logo">🎸</span>v-guitar</h1>
+      <label>
+        음색:
+        <select id="instrument">
+          <option value="acoustic_guitar_steel">어쿠스틱 (스틸)</option>
+          <option value="acoustic_guitar_nylon">어쿠스틱 (나일론)</option>
+          <option value="electric_guitar_clean">일렉 (클린)</option>
+          <option value="electric_guitar_jazz">일렉 (재즈)</option>
+          <option value="distortion_guitar">일렉 (디스토션)</option>
+        </select>
+      </label>
+    </header>
+    <p id="status">패드를 클릭하면 악기를 로드하고 연주 모드로 들어갑니다.</p>
+
+    <section class="card">
+      <div id="pad">
+        <div id="current-chord">—</div>
+        <div id="pad-hint">클릭해서 연주 시작 (ESC로 해제)</div>
+      </div>
+      <p class="how-to">
+        <b>왼손</b> — 키보드로 코드를 잡습니다. 아무 키도 안 누르면 개방현.<br />
+        <b>오른손</b> — 마우스를 오른쪽으로 비비면 ↓ 다운스트럼, 왼쪽으로 비비면 ↑ 업스트럼.
+        빠르게 비빌수록 세게 칩니다.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>민감도</h2>
+      <p class="how-to">
+        스트럼이 잘 안 잡히면 <b>왼쪽(예민)</b>, 한 번 비볐는데 여러 번 울리거나
+        가만히 있어도 울리면 <b>오른쪽(둔감)</b>으로. 즉시 적용·저장됩니다.
+      </p>
+      <label style="display:flex; align-items:center; gap:12px;">
+        예민
+        <input id="sens-slider" type="range" min="20" max="160" step="5" style="flex:1;" />
+        둔감
+        <span id="sens-value" style="min-width:3em; text-align:right; font-family:Consolas,monospace;"></span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>디버그</h2>
+      <canvas id="debug-canvas" width="688" height="160"></canvas>
+      <div id="debug-text"></div>
+      <p id="debug-legend">
+        밝은 선 = 현재 스트로크 누적 거리 (위 = 오른쪽/다운, 아래 = 왼쪽/업) ·
+        빨간 점선 = 발사 임계값 · <span style="color:#3fc98f">■ 발사</span><br />
+        한 번 쓸 때 선이 임계값을 한 번만 넘고 발사 1회면 정상입니다.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>키 매핑 (왼손 커스텀)</h2>
+      <table>
+        <thead>
+          <tr><th>코드</th><th>키</th><th></th></tr>
+        </thead>
+        <tbody id="keymap-body"></tbody>
+      </table>
+    </section>
+  </body>
+  <script type="module" src="/main.js"></script>
+</html>

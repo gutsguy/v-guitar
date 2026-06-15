@@ -1,0 +1,17 @@
+{
+  "name": "v-guitar",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "smplr": "^0.16.1"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
